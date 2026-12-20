@@ -50,6 +50,19 @@ export default makeStyles((theme) => ({
     width: '100%',
     [theme.breakpoints.up('md')]: { width: '20ch' },
   },
+  results: {
+    position: 'absolute',
+    top: '100%',
+    right: 0,
+    marginTop: theme.spacing(0.5),
+    width: 360,
+    maxWidth: '90vw',
+    zIndex: 2000,
+    color: theme.palette.text.primary,
+  },
+  message: {
+    padding: theme.spacing(1.5, 2),
+  },
   toolbar: {
     display: 'flex',
     justifyContent: 'space-between',

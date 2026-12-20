@@ -15,6 +15,9 @@ export default makeStyles((theme) => ({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  note: {
+    marginTop: theme.spacing(2),
+  },
   container: {
     padding: '25px',
   },

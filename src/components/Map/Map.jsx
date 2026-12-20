@@ -1,62 +1,81 @@
-import React from 'react';
-import GoogleMapReact from 'google-map-react';
-import {
-  Paper,
-  Typography,
-  useMediaQuery,
-} from '@material-ui/core';
-import LocationOnOutlinedIcon from '@material-ui/icons/LocationOnOutlined';
-import Rating from '@material-ui/lab/Rating';
+import React, { useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
+import L from 'leaflet';
+import { useMediaQuery } from '@material-ui/core';
+import 'leaflet/dist/leaflet.css';
 
 import useStyles from './style';
-import mapStyles from './mapStyles';
 
-function Map({ coords, places, setCoords, setBounds, setChildClicked, weatherData }) {
-  const matches = useMediaQuery('(min-width:600px)');
+const DEFAULT_ZOOM = 14;
+
+const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[c]));
+
+const toBounds = (map) => {
+  const b = map.getBounds();
+  return {
+    ne: { lat: b.getNorth(), lng: b.getEast() },
+    sw: { lat: b.getSouth(), lng: b.getWest() },
+  };
+};
+
+// Wide screens show a small card with the name, phones show a plain pin.
+const makeIcon = (place, wide, selected) => L.divIcon({
+  className: 'ta-marker-wrap',
+  html: wide
+    ? `<div class="ta-marker-card${selected ? ' ta-selected' : ''}">${escapeHtml(place.name)}</div>`
+    : `<div class="ta-marker-pin${selected ? ' ta-selected' : ''}"></div>`,
+  iconSize: null,
+});
+
+// Sends the visible area up after every move and once when the map is ready.
+function BoundsWatcher({ setBounds }) {
+  const map = useMapEvents({
+    moveend: () => setBounds(toBounds(map)),
+  });
+
+  useEffect(() => {
+    setBounds(toBounds(map));
+  }, [map]);
+
+  return null;
+}
+
+// Moves the map when a search result or the user's location comes in.
+function FlyTo({ target }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (target) map.flyTo([target.lat, target.lng], DEFAULT_ZOOM, { duration: 1.2 });
+  }, [target, map]);
+
+  return null;
+}
+
+function Map({ initialCenter, flyTarget, places, setBounds, setChildClicked, childClicked }) {
+  const wide = useMediaQuery('(min-width:600px)');
   const classes = useStyles();
 
   return (
     <div className={classes.mapContainer}>
-      <GoogleMapReact
-        bootstrapURLKeys={{ key: process.env.REACT_APP_GOOGLE_MAPS_API_KEY }}
-        defaultCenter={coords}
-        center={coords}
-        defaultZoom={14}
-        margin={[50, 50, 50, 50]}
-        options={{ disableDefaultUI: true, zoomControl: true, styles: mapStyles }}
-        onChange={(e) => {
-          setCoords({ lat: e.center.lat, lng: e.center.lng });
-          setBounds({ ne: e.marginBounds.ne, sw: e.marginBounds.sw });
-        }}
-        onChildClick={(child) => setChildClicked(child)}
-      >
-        {places.length && places.map((place, i) => (
-          <div
-            className={classes.markerContainer}
-            lat={Number(place.latitude)}
-            lng={Number(place.longitude)}
-            key={i}
-          >
-            {!matches
-              ? <LocationOnOutlinedIcon color="primary" fontSize="large" />
-              : (
-                <Paper elevation={3} className={classes.paper}>
-                  <Typography className={classes.typography} variant="subtitle2" gutterBottom> {place.name}</Typography>
-                  <img
-                    className={classes.pointer}
-                    src={place.photo ? place.photo.images.large.url : 'https://www.foodserviceandhospitality.com/wp-content/uploads/2016/09/Restaurant-Placeholder-001.jpg'}
-                  />
-                  <Rating name="read-only" size="small" value={Number(place.rating)} readOnly />
-                </Paper>
-              )}
-          </div>
+      <MapContainer center={[initialCenter.lat, initialCenter.lng]} zoom={DEFAULT_ZOOM} className={classes.map}>
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <BoundsWatcher setBounds={setBounds} />
+        <FlyTo target={flyTarget} />
+        {places.map((place, i) => (
+          <Marker
+            key={place.id}
+            position={[place.latitude, place.longitude]}
+            icon={makeIcon(place, wide, Number(childClicked) === i)}
+            zIndexOffset={Number(childClicked) === i ? 1000 : 0}
+            eventHandlers={{ click: () => setChildClicked(i) }}
+          />
         ))}
-        {weatherData?.list?.length && weatherData.list.map((data, i) => (
-          <div key={i} lat={data.coord.lat} lng={data.coord.lon}>
-            <img src={`http://openweathermap.org/img/w/${data.weather[0].icon}.png`} height="70px" />
-          </div>
-        ))}
-      </GoogleMapReact>
+      </MapContainer>
     </div>
   );
 }
