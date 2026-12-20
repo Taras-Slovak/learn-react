@@ -81,7 +81,7 @@ const fromOverpass = async (type, sw, ne, signal) => {
       const { data } = await axios.post(url, `data=${encodeURIComponent(query)}`, {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         signal,
-        timeout: 8000,
+        timeout: 5000,
       });
       // A broken server can answer 200 with an HTML error page.
       if (!Array.isArray(data?.elements)) throw new Error('Bad Overpass answer');

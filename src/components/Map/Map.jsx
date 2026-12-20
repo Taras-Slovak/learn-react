@@ -62,7 +62,7 @@ function Map({ initialCenter, flyTarget, places, setBounds, setChildClicked, chi
       <MapContainer center={[initialCenter.lat, initialCenter.lng]} zoom={DEFAULT_ZOOM} className={classes.map}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <BoundsWatcher setBounds={setBounds} />
         <FlyTo target={flyTarget} />
